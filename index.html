@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Predicción de fallas · Planta X</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tablero industrial sobrio, claro y legible en planta
+   IDEA: el boceto de Figma hecho funcional, mismo sistema visual
+   PICTURE: gráfica principal por rol + alertas al lado
+   COLOUR and TYPE: blanco, azul corporativo #2F5BA9 en títulos, semáforo para estados; Inter
+   LAYOUT: encabezado, filtros, 3 KPI, gráfica + alertas, detalle + panel lateral */
+:root{color-scheme:light;--blue:#2F5BA9;--blue-d:#24498A;--navy:#0D2240;--muted:#5B6B82;--border:#D6DEEA;--soft:#F7F9FC;--info:#E6EEF8;--red:#C62828;--redbg:#FCE4E4;--amber:#B26F12;--amberbg:#FDF0DC;--green:#1B7F4B;--greenbg:#E3F3E8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--navy);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid rgba(47,91,169,.45);outline-offset:2px}
+.hidden{display:none!important}
+.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+#view{display:grid;gap:18px}
+
+/* ---------- Login ---------- */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;gap:16px;align-content:center}
+.card{width:min(440px,100%);border:1px solid var(--border);border-radius:12px;padding:clamp(24px,5vw,40px);box-shadow:0 8px 24px rgba(13,34,64,.08);background:#fff}
+.logo{display:inline-block;background:var(--info);color:var(--blue);font-weight:600;font-size:12px;padding:8px 12px;border-radius:8px}
+.card h1{color:var(--blue);font-size:28px;line-height:1.1;margin:18px 0 4px}
+.sub{color:var(--muted);font-size:14px;margin:0}
+.lab{display:block;font-weight:500;font-size:14px;margin:18px 0 6px}
+.box{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:6px;padding:0 12px;background:#fff;min-height:44px;position:relative}
+.box:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(47,91,169,.15)}
+.box input,.box select{border:0;outline:0;flex:1;font-size:16px;background:transparent;min-height:42px;width:100%}
+.box select{appearance:none;cursor:pointer;padding-right:22px}
+.box .chev{position:absolute;right:12px;pointer-events:none}
+.ico{width:18px;height:18px;flex:none;color:var(--muted)}
+.eye{border:0;background:none;padding:6px;margin-right:-6px;display:grid;place-items:center;color:var(--muted);min-width:36px;min-height:36px}
+.opts{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0 20px;flex-wrap:wrap;font-size:14px}
+.opts label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.opts input{width:18px;height:18px;accent-color:var(--blue)}
+.link{border:0;background:none;color:var(--blue);font-weight:500;padding:8px 4px}
+.btn{border:1px solid var(--blue);background:var(--blue);color:#fff;font-weight:600;border-radius:6px;min-height:46px;padding:0 18px;width:100%}
+.btn:hover{background:var(--blue-d)}
+.btn.sec{background:#fff;color:var(--navy);border-color:var(--border)}
+.btn.sec:hover{background:var(--soft)}
+.err{color:var(--red);background:var(--redbg);border-radius:6px;padding:8px 12px;font-size:14px;margin:14px 0 0}
+.hint{font-size:13px;color:var(--muted);margin-top:16px}
+details.demo{margin-top:16px;font-size:13px;color:var(--muted);border-top:1px solid var(--border);padding-top:12px}
+details.demo summary{cursor:pointer;color:var(--blue);font-weight:500}
+details.demo table{border-collapse:collapse;margin-top:8px;width:100%}
+details.demo td{padding:3px 0}details.demo td+td{text-align:right;font-variant-numeric:tabular-nums}
+.foot{color:var(--muted);font-size:12px}
+
+/* ---------- App ---------- */
+.wrap{max-width:1440px;margin:0 auto;padding:24px clamp(16px,2.5vw,32px) 40px;display:grid;gap:18px}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header.top h1{color:var(--blue);font-size:clamp(20px,2.4vw,26px);line-height:1.1;margin:0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tab{border:1px solid var(--border);background:#fff;color:var(--muted);font-weight:500;border-radius:20px;padding:8px 16px;min-height:40px}
+.tab[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.user{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin-left:8px}
+.user b{color:var(--navy);font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;background:var(--soft);border:1px solid var(--border);border-radius:8px;padding:12px 16px}
+.filters .fl{font-weight:600;color:var(--blue)}
+.filters .box{min-width:200px}
+.filters .note{margin-left:auto;color:var(--muted);font-size:13px}
+.search{position:relative;width:min(280px,100%)}
+.search .box{min-width:0}
+.clear{border:0;background:none;color:var(--muted);padding:4px 6px;font-size:16px;line-height:1}
+.menu{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 10px 24px rgba(13,34,64,.12);padding:6px;margin:0;list-style:none;max-height:300px;overflow:auto}
+.menu li{padding:8px 10px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.menu li:hover,.menu li.on{background:var(--info)}
+.menu li small{color:var(--muted)}
+.menu .empty{color:var(--muted);cursor:default}
+.menu label{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:6px;cursor:pointer}
+.menu label:hover{background:var(--info)}
+.menu input{width:18px;height:18px;accent-color:var(--blue)}
+.multi{position:relative}
+.multi>button{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--border);border-radius:6px;background:#fff;min-height:44px;padding:0 12px;min-width:240px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--info);color:var(--blue);font-weight:500;font-size:13px;border:0;border-radius:16px;padding:6px 12px;min-height:32px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.panel{border:1px solid var(--border);border-radius:8px;padding:16px 20px;background:#fff;display:flex;flex-direction:column;gap:12px}
+.panel h3{margin:0;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--blue);text-transform:uppercase}
+.kpi .v{font-size:clamp(24px,2.4vw,30px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi .d{color:var(--muted);font-size:13px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:18px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.legend i{display:inline-block;width:14px;height:3px;background:var(--blue);vertical-align:middle;margin-right:6px}
+.legend i.dash{background:repeating-linear-gradient(90deg,var(--blue) 0 4px,transparent 4px 7px)}
+.legend i.band{height:10px;background:var(--greenbg);border-top:2px dashed var(--green);border-bottom:2px dashed var(--green)}
+.legend i.dot{width:8px;height:8px;border-radius:50%}
+.alert{display:flex;gap:10px;align-items:flex-start;border-radius:6px;padding:10px 12px;font-size:14px}
+.alert::before{content:"";width:10px;height:10px;border-radius:50%;flex:none;margin-top:5px;background:currentColor}
+.alert span{color:var(--navy)}
+.alert.c{background:var(--redbg);color:var(--red)}.alert.w{background:var(--amberbg);color:var(--amber)}.alert.i{background:var(--info);color:var(--blue)}.alert.ok{background:var(--greenbg);color:var(--green)}
+.bars{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 72px;gap:12px;align-items:center;font-size:14px}
+.track{position:relative;height:14px;background:var(--info);border-radius:3px}
+.track>i{position:absolute;inset:0 auto 0 0;border-radius:3px;transition:width .4s}
+.track>b{position:absolute;top:-5px;width:2px;height:24px;background:var(--navy)}
+.bar .val{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{text-align:left;font-size:12px;color:var(--muted);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+table.t td{padding:8px;border-bottom:1px solid #EEF2F7;white-space:nowrap}
+table.t td.n{text-align:right;font-variant-numeric:tabular-nums}
+table.t tr.sel td{background:var(--info)}
+table.t tbody tr{cursor:pointer}table.t tbody tr:hover td{background:var(--soft)}
+.badge{display:inline-block;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:600}
+.b-ok{background:var(--greenbg);color:var(--green)}.b-w{background:var(--amberbg);color:var(--amber)}.b-c{background:var(--redbg);color:var(--red)}.b-i{background:var(--info);color:var(--blue)}
+.list{display:grid;gap:8px;margin:0;padding:0;list-style:none;font-size:14px}
+.check label{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:32px}
+.check input{width:18px;height:18px;accent-color:var(--blue)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin:0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:500}
+.empty-state{color:var(--muted);font-size:14px;padding:12px 0}
+.small{font-size:12px;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:8px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:50}
+@media (max-width:1000px){.row{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.kpis{grid-template-columns:minmax(0,1fr)}.filters .note{margin-left:0;width:100%}.filters .box,.multi>button{min-width:0;width:100%}.search{width:100%}.user{margin-left:0}}
+@media (prefers-reduced-motion:reduce){.track>i{transition:none}}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<main id="login">
+  <form class="card" id="loginForm" novalidate>
+    <span class="logo">LOGO EMPRESA X</span>
+    <h1>Iniciar sesión</h1>
+    <p class="sub">Plataforma de predicción de fallas · Planta X</p>
+
+    <label class="lab" for="lgUser">Tipo de usuario</label>
+    <div class="box">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+      <select id="lgUser" required>
+        <option value="" disabled selected>Selecciona tu usuario</option>
+      </select>
+      <svg class="ico chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+
+    <label class="lab" for="lgPass">Contraseña</label>
+    <div class="box">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <input id="lgPass" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••">
+      <button type="button" class="eye" id="lgEye" aria-label="Mostrar contraseña">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
+
+    <p class="err hidden" id="lgErr" role="alert"></p>
+
+    <div class="opts">
+      <label><input type="checkbox" id="lgRemember"> Recordarme</label>
+      <button type="button" class="link" id="lgForgot">¿Olvidaste tu contraseña?</button>
+    </div>
+    <button class="btn" type="submit">Ingresar</button>
+    <p class="hint">Tu vista (Operador, Calidad, Mantenimiento o Jefatura) se abre según el usuario con el que ingreses.</p>
+    <details class="demo">
+      <summary>Credenciales de demostración</summary>
+      <table id="demoCreds"></table>
+    </details>
+  </form>
+  <p class="foot">© Empresa X · Soporte TI: ext. 1234</p>
+</main>
+
+<!-- ================= APP ================= -->
+<div id="app" class="hidden">
+  <div class="wrap">
+    <header class="top">
+      <div>
+        <h1>Predicción de fallas · Planta X</h1>
+        <p class="sub" id="viewSub"></p>
+      </div>
+      <nav class="tabs" role="tablist" id="tabs"></nav>
+    </header>
+    <div id="view"></div>
+    <p class="small">Datos de ejemplo generados para la demostración; no corresponden a la operación real.</p>
+  </div>
+</div>
+<div id="toast" class="hidden" role="status"></div>
+
+<script>
+{
+/* ================= Datos de ejemplo ================= */
+const ROLES=['Operador','Calidad','Mantenimiento','Jefatura'];
+const QUESTIONS={Operador:'¿Qué hago ahora en mi máquina?',Calidad:'¿El producto está saliendo bien?',Mantenimiento:'¿Qué se va a dañar y cuándo?',Jefatura:'¿Cómo va la planta en general?'};
+const PASS=r=>String(ROLES.indexOf(r)).padStart(4,'0'); // 0000, 0001, 0002, 0003…
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const MONTHS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fmtDate=d=>d.getDate()+' '+MONTHS[d.getMonth()];
+const TODAY=new Date(2026,10,26);
+const LOTS=[];
+for(let i=0;i<28;i++){
+  const d=new Date(TODAY);d.setDate(TODAY.getDate()-27+i);
+  const ref=['A','B','C'][i%3];
+  const molino=i%2===0?7:(i%4===1?3:5);
+  const residuo=+((molino===7?3.0+i*0.05:3.2)+(rnd()-.5)*.5).toFixed(2);
+  const finura=+(45+(ref==='B'?2.5:0)+(i>21?2:0)+(rnd()-.5)*6).toFixed(1);
+  const amp=Math.round(118+rnd()*14+(molino===7&&i>20?4:0));
+  const rend=Math.round(86+rnd()*16-(molino===7&&i>20?4:0));
+  let estado='Aprobado';
+  if(finura>52||residuo>4.5)estado='Rechazado';else if(finura>50)estado='Remuestreo';
+  if(i>=26)estado='En análisis';
+  const riesgo=estado!=='Rechazado'&&(residuo>4.1||finura>49.5);
+  LOTS.push({id:'L-'+(2301+i),fecha:d,ref,molino,turno:1+i%3,residuo,finura,amp,rend,estado,riesgo,op:['J. Pérez','M. Gómez','A. Ríos'][i%3]});
+}
+const WEEKS=['6 oct','13 oct','20 oct','27 oct','3 nov','10 nov','17 nov','24 nov'];
+const META_T=180;
+const MILLS={
+  3:{oee:[86,85,87,84,86,85,84,86],prod:[178,176,181,172,178,175,174,177],loss:[[1,1,.5],[1.5,1,.5],[.5,1,.5],[2,1.5,1],[1,1,.5],[1,1.5,.5],[1.5,1,1],[1,1,.5]]},
+  5:{oee:[82,83,81,80,82,81,79,80],prod:[166,168,163,160,165,162,158,160],loss:[[2,1.5,1],[1.5,1.5,1],[2,2,1],[2.5,1.5,1.5],[2,1.5,1],[2,2,1],[3,1.5,1.5],[2.5,2,1]]},
+  7:{oee:[81,80,79,78,77,76,74,73],prod:[164,161,158,154,151,148,143,140],loss:[[2.5,1.5,1],[3,1.5,1],[3,2,1.5],[3.5,1.5,1.5],[4,2,1.5],[4.5,2,2],[5,2,2],[5.5,2.5,2]]}};
+
+/* ================= Utilidades ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(v,d=0)=>v.toLocaleString('es-CO',{minimumFractionDigits:d,maximumFractionDigits:d});
+const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
+const sum=a=>a.reduce((s,v)=>s+v,0);
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add('hidden'),2600);}
+function predict(vals,steps=3){const y=vals.slice(-5),n=y.length;if(n<2)return[];const xm=(n-1)/2,ym=avg(y);let num=0,den=0;y.forEach((v,i)=>{num+=(i-xm)*(v-ym);den+=(i-xm)**2;});const m=num/den,b=ym-m*xm;return Array.from({length:steps},(_,k)=>+(b+m*(n+k)).toFixed(2));}
+const badge=e=>`<span class="badge ${e==='Aprobado'?'b-ok':e==='Remuestreo'?'b-w':e==='Rechazado'?'b-c':'b-i'}">${esc(e)}</span>`;
+const alertsHTML=a=>a.length?a.map(([k,t])=>`<div class="alert ${k}"><span>${esc(t)}</span></div>`).join(''):'<div class="alert ok"><span>Sin alertas para la selección actual</span></div>';
+const kpiHTML=k=>k.map(([l,v,d,c])=>`<section class="panel kpi"><h3>${esc(l)}</h3><div class="v" style="color:${c||'var(--navy)'}">${esc(v)}</div><div class="d">${esc(d)}</div></section>`).join('');
+const barsHTML=(rows,o)=>rows.length?`<div class="bars">${rows.map(([l,v,c])=>`<div class="bar"><span>${esc(l)}</span><div class="track"><i style="width:${Math.min(100,v/o.max*100)}%;background:${c||'var(--blue)'}"></i>${o.marker!=null?`<b style="left:calc(${o.marker/o.max*100}% - 1px)"></b>`:''}</div><span class="val">${esc(nf(v,o.dec||0)+(o.suffix===' lotes'&&v===1?' lote':o.suffix))}</span></div>`).join('')}</div>`:'<p class="empty-state">Sin datos para la selección.</p>';
+const CHEV='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+const SEARCH='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
+
+/* ================= Gráfica de línea (SVG a tamaño real) ================= */
+function chart(el,cfg){el._cfg=cfg;if(!el._ro){el._ro=new ResizeObserver(()=>drawChart(el));el._ro.observe(el);}drawChart(el);}
+function drawChart(el){
+  const c=el._cfg,svg=el.querySelector('svg');if(!c||!svg)return;
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  if(!c.data.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#5B6B82" font-size="14">Sin datos para este filtro</text>`;return;}
+  const narrow=W<520,pl=narrow?8:44,pr=16,pt=12,pb=26,pred=c.pred||[],n=Math.max(2,c.data.length+pred.length);
+  const X=i=>pl+i*(W-pl-pr)/(n-1),Y=v=>pt+(1-(v-c.min)/(c.max-c.min))*(H-pt-pb);
+  let s='';
+  const yb=Y(Math.min(c.hi,c.max)),ya=Y(Math.max(c.lo,c.min));
+  s+=`<rect x="${pl}" y="${yb}" width="${W-pl-pr}" height="${Math.max(0,ya-yb)}" fill="#E3F3E8"/>`;
+  [c.hi,c.lo].forEach(v=>{if(v>c.min&&v<c.max)s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1B7F4B" stroke-width="2" stroke-dasharray="8 6"/>`;});
+  if(!narrow)for(let k=0;k<=3;k++){const v=c.min+(c.max-c.min)*k/3;s+=`<text x="${pl-8}" y="${Y(v)+4}" text-anchor="end" fill="#5B6B82" font-size="11">${nf(v,c.dec??1)}</text>`;}
+  const step=Math.ceil(c.labels.length/(narrow?4:9));
+  c.labels.forEach((l,i)=>{if(i%step===0||i===c.labels.length-1)s+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle" fill="#5B6B82" font-size="11">${esc(l)}</text>`;});
+  const last=c.data.length-1;
+  if(pred.length){s+=`<line x1="${X(last)}" x2="${X(last)}" y1="${pt}" y2="${H-pb}" stroke="#8A97AB" stroke-dasharray="3 4"/><text x="${X(last)+4}" y="${pt+10}" fill="#5B6B82" font-size="11">Ahora</text>`;}
+  s+=`<polyline points="${c.data.map((v,i)=>X(i)+','+Y(v)).join(' ')}" fill="none" stroke="#2F5BA9" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if(pred.length){const pp=[[last,c.data[last]],...pred.map((v,k)=>[last+1+k,v])];s+=`<polyline points="${pp.map(([i,v])=>X(i)+','+Y(Math.min(v,c.max))).join(' ')}" fill="none" stroke="#2F5BA9" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>`;const [li,lv]=pp[pp.length-1];const out=lv>c.hi||lv<c.lo;s+=`<circle cx="${X(li)}" cy="${Y(Math.min(lv,c.max))}" r="6" fill="${out?'#C62828':'#2F5BA9'}"/>`;}
+  if(c.dots)c.data.forEach((v,i)=>{const out=v>c.hi||v<c.lo;s+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${out?6:4}" fill="${out?'#C62828':'#2F5BA9'}"/>`;});
+  if(c.hl!=null&&c.hl>=0)s+=`<circle cx="${X(c.hl)}" cy="${Y(c.data[c.hl])}" r="10" fill="none" stroke="#0D2240" stroke-width="2"/>`;
+  svg.innerHTML=s;
+}
+
+/* ================= Buscador de lote con lista desplegable ================= */
+function lotSearch(host,getLots,onPick,ph){
+  host.innerHTML=`<div class="box">${SEARCH}<input type="search" placeholder="${esc(ph)}" aria-label="Buscar lote" autocomplete="off"><button type="button" class="clear hidden" aria-label="Borrar">✕</button></div><ul class="menu hidden" role="listbox"></ul>`;
+  const inp=host.querySelector('input'),menu=host.querySelector('.menu'),clr=host.querySelector('.clear');
+  const show=()=>{const q=inp.value.trim().toUpperCase().replace('L-','');const list=getLots().filter(l=>l.id.replace('L-','').includes(q)).slice(-10).reverse();
+    menu.innerHTML=list.length?list.map(l=>`<li data-id="${esc(l.id)}"><span>${esc(l.id)} · Ref. ${esc(l.ref)}</span><small>${esc(fmtDate(l.fecha))} · M${l.molino}</small></li>`).join(''):'<li class="empty">No hay lotes que coincidan</li>';menu.classList.remove('hidden');};
+  inp.addEventListener('focus',show);inp.addEventListener('input',()=>{clr.classList.toggle('hidden',!inp.value);if(!inp.value)onPick(null);show();});
+  menu.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-id]');if(!li)return;e.preventDefault();inp.value=li.dataset.id;clr.classList.remove('hidden');menu.classList.add('hidden');onPick(li.dataset.id);});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const f=menu.querySelector('li[data-id]');if(f){inp.value=f.dataset.id;menu.classList.add('hidden');clr.classList.remove('hidden');onPick(f.dataset.id);}}if(e.key==='Escape')menu.classList.add('hidden');});
+  inp.addEventListener('blur',()=>setTimeout(()=>menu.classList.add('hidden'),120));
+  clr.addEventListener('click',()=>{inp.value='';clr.classList.add('hidden');onPick(null);inp.focus();});
+  return {reset(){inp.value='';clr.classList.add('hidden');}};
+}
+const selectBox=(id,opts)=>`<div class="box"><select id="${id}">${opts.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select><span class="chev">${CHEV}</span></div>`;
+const REF_OPTS=[['','Referencia: Todas'],['A','Referencia A'],['B','Referencia B'],['C','Referencia C']];
+
+/* ================= Vistas ================= */
+const st={op:{ref:'',lote:null},ca:{ref:'',lote:null,per:'7'},je:{mills:[3,5,7],per:'4'}};
+const views={};
+
+/* ---- Operador ---- */
+views.Operador=v=>{
+  v.innerHTML=`<div class="filters"><span class="fl">Filtrar por</span><div class="search" id="opLote"></div>${selectBox('opRef',REF_OPTS)}<button class="link" id="opClear">Limpiar filtros</button><span class="note" id="opNote"></span></div>
+  <div class="kpis" id="opKpi"></div>
+  <div class="row"><section class="panel"><h3>Residuo por lote vs. límites · Molino 7</h3><div class="fig" id="opChart"><svg></svg></div><div class="legend"><span><i></i>Real</span><span><i class="dash"></i>Predicción</span><span><i class="band"></i>Rango permitido (2,5 – 4,5 %)</span></div></section>
+  <section class="panel"><h3>Alertas</h3><div id="opAlerts" style="display:grid;gap:10px"></div></section></div>
+  <div class="row"><section class="panel"><h3>Lotes · Molino 7</h3><div class="scroll"><table class="t" id="opTable"></table></div></section>
+  <section class="panel"><h3>Acciones rápidas</h3><button class="btn" data-t="Novedad registrada y enviada al supervisor">Reportar novedad</button><button class="btn sec" data-t="Solicitud enviada a mantenimiento">Llamar a mantenimiento</button>
+  <h3 style="margin-top:8px">Checklist del turno</h3><ul class="list check">${['Arranque y parámetros verificados','Muestra de las 14:00 tomada','Muestra de las 16:00','Limpieza de tamiz al cierre'].map((t,i)=>`<li><label><input type="checkbox" ${i<2?'checked':''}> ${t}</label></li>`).join('')}</ul></section></div>`;
+  const base=()=>LOTS.filter(l=>l.molino===7&&(!st.op.ref||l.ref===st.op.ref));
+  const srch=lotSearch($('#opLote'),base,id=>{st.op.lote=id;upd();},'Buscar lote (ej. L-2325)');
+  $('#opRef').value=st.op.ref;
+  $('#opRef').addEventListener('change',e=>{st.op.ref=e.target.value;if(st.op.lote&&!base().some(l=>l.id===st.op.lote)){st.op.lote=null;srch.reset();}upd();});
+  $('#opClear').addEventListener('click',()=>{st.op={ref:'',lote:null};$('#opRef').value='';srch.reset();upd();});
+  v.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>toast(b.dataset.t)));
+  $('#opTable').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr){st.op.lote=st.op.lote===tr.dataset.id?null:tr.dataset.id;upd();}});
+  function upd(){
+    const f=base(),ser=f.slice(-12),sel=f.find(l=>l.id===st.op.lote),last=ser[ser.length-1];
+    const pred=predict(ser.map(l=>l.residuo));const k=pred.findIndex(p=>p>4.5);
+    const rend=Math.round(avg(ser.slice(-5).map(l=>l.rend)));
+    $('#opKpi').innerHTML=kpiHTML([
+      ['Estado molino 7',sel?`${sel.id} · Ref. ${sel.ref}`:last?`● Operando · Ref. ${last.ref}`:'Sin datos',sel?`Residuo ${nf(sel.residuo,2)} % · amperaje ${sel.amp} A · ${sel.estado}`:`Turno 2 · residuo actual ${last?nf(last.residuo,2):'–'} %`,sel?(sel.estado==='Rechazado'?'var(--red)':'var(--navy)'):'var(--green)'],
+      ['Rendimiento del turno',ser.length?rend+' %':'–',`frente al estándar · ${st.op.ref?'Ref. '+st.op.ref:'todas las referencias'}`,rend<90?'var(--amber)':''],
+      ['Próxima falla predicha',k>=0?`~${k+1} h`:'Sin riesgo',k>=0?'el residuo saldrá de rango si no se ajusta':'predicción dentro de rango las próximas 3 h',k>=0?'var(--red)':'var(--green)']]);
+    chart($('#opChart'),{data:ser.map(l=>l.residuo),pred,labels:[...ser.map(l=>l.id.slice(2)),'+1 h','+2 h','+3 h'].slice(0,ser.length+pred.length),lo:2.5,hi:4.5,min:2,max:5.6,dec:1,hl:sel?ser.indexOf(sel):null});
+    const al=[];if(k>=0)al.push(['c',`Residuo subiendo: saldrá de rango en ~${k+1} h → ajustar alimentación`]);
+    const hiAmp=ser.filter(l=>l.amp>128);if(hiAmp.length)al.push(['w',`Amperaje alto en ${hiAmp.length} lote(s) (máx. ${Math.max(...hiAmp.map(l=>l.amp))} A) → avisar a mantenimiento`]);
+    if(sel&&sel.estado==='Rechazado')al.push(['c',`${sel.id} fue rechazado por calidad`]);
+    $('#opAlerts').innerHTML=alertsHTML(al);
+    const rows=(sel?[sel]:f.slice().reverse());
+    $('#opTable').innerHTML=`<thead><tr><th>Lote</th><th>Fecha</th><th>Ref.</th><th>Turno</th><th style="text-align:right">Residuo %</th><th style="text-align:right">Amperaje</th><th>Estado</th></tr></thead><tbody>${rows.map(l=>`<tr data-id="${l.id}" class="${l.id===st.op.lote?'sel':''}"><td>${l.id}</td><td>${fmtDate(l.fecha)}</td><td>${l.ref}</td><td>${l.turno}</td><td class="n">${nf(l.residuo,2)}</td><td class="n">${l.amp} A</td><td>${badge(l.estado)}</td></tr>`).join('')}</tbody>`;
+    $('#opNote').textContent=`${f.length} lotes · Molino 7${st.op.ref?' · Ref. '+st.op.ref:''}${sel?' · lote '+sel.id:''}`;
+  }
+  upd();
+};
+
+/* ---- Calidad ---- */
+views.Calidad=v=>{
+  v.innerHTML=`<div class="filters"><span class="fl">Filtrar por</span><div class="search" id="caLote"></div>${selectBox('caRef',REF_OPTS)}${selectBox('caPer',[['7','Periodo: Esta semana'],['14','Periodo: Últimas 2 semanas'],['28','Periodo: Últimas 4 semanas']])}<button class="link" id="caClear">Limpiar filtros</button><span class="note" id="caNote"></span></div>
+  <div class="kpis" id="caKpi"></div>
+  <div class="row"><section class="panel"><h3>Carta de control · finura por lote (µm) vs. especificación</h3><div class="fig" id="caChart"><svg></svg></div><div class="legend"><span><i class="dot" style="background:var(--blue)"></i>Lote</span><span><i class="dot" style="background:var(--red)"></i>Fuera de límite</span><span><i class="band"></i>Especificación (40 – 52 µm)</span></div></section>
+  <section class="panel"><h3>Alertas</h3><div id="caAlerts" style="display:grid;gap:10px"></div></section></div>
+  <div class="row"><section class="panel"><h3>Lotes del periodo</h3><div class="scroll"><table class="t" id="caTable"></table></div></section>
+  <div style="display:grid;gap:18px;align-content:start"><section class="panel"><h3>Rechazos y remuestreos por referencia</h3><div id="caBars"></div></section><section class="panel"><h3 id="caTrTitle">Trazabilidad</h3><div id="caTr"></div></section></div></div>`;
+  const inPer=()=>LOTS.filter(l=>(TODAY-l.fecha)/864e5<+st.ca.per);
+  const base=()=>inPer().filter(l=>!st.ca.ref||l.ref===st.ca.ref);
+  const srch=lotSearch($('#caLote'),base,id=>{st.ca.lote=id;upd();},'Buscar lote (ej. L-2321)');
+  $('#caRef').value=st.ca.ref;$('#caPer').value=st.ca.per;
+  const fix=()=>{if(st.ca.lote&&!base().some(l=>l.id===st.ca.lote)){st.ca.lote=null;srch.reset();}};
+  $('#caRef').addEventListener('change',e=>{st.ca.ref=e.target.value;fix();upd();});
+  $('#caPer').addEventListener('change',e=>{st.ca.per=e.target.value;fix();upd();});
+  $('#caClear').addEventListener('click',()=>{st.ca={ref:'',lote:null,per:'7'};$('#caRef').value='';$('#caPer').value='7';srch.reset();upd();});
+  $('#caTable').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr){st.ca.lote=st.ca.lote===tr.dataset.id?null:tr.dataset.id;upd();}});
+  function upd(){
+    const f=base(),sel=f.find(l=>l.id===st.ca.lote),rows=sel?[sel]:f;
+    const ok=rows.filter(l=>l.estado==='Aprobado').length,rem=rows.filter(l=>l.estado==='Remuestreo').length,rej=rows.filter(l=>l.estado==='Rechazado').length,risk=rows.filter(l=>l.riesgo);
+    $('#caKpi').innerHTML=kpiHTML([
+      ['Aprobados a la primera',`${ok} / ${rows.length}`,`${rem} remuestreo(s) · ${rej} rechazo(s)`],
+      ['Fuera de especificación',rows.length?nf(rej/rows.length*100,1)+' %':'–','del periodo · meta < 5 %',rows.length&&rej/rows.length>.05?'var(--red)':'var(--green)'],
+      ['Lotes en riesgo',String(risk.length),risk.length?risk.map(l=>l.id).slice(0,3).join(', '):'según la predicción actual',risk.length?'var(--amber)':'var(--green)']]);
+    chart($('#caChart'),{data:f.map(l=>l.finura),labels:f.map(l=>l.id.slice(2)),lo:40,hi:52,min:37,max:56,dots:true,dec:0,hl:sel?f.indexOf(sel):null});
+    const al=risk.map(l=>['c',`${l.id} (Ref. ${l.ref}, Molino ${l.molino}) con riesgo de rechazo`]).slice(0,2);
+    const bF=f.filter(l=>l.ref==='B');if(bF.length&&avg(bF.map(l=>l.finura))>47.5)al.push(['w','Ref. B con finura promedio al alza ('+nf(avg(bF.map(l=>l.finura)),1)+' µm)']);
+    f.filter(l=>l.estado==='Remuestreo').slice(-1).forEach(l=>al.push(['i',`Remuestreo pendiente: lote ${l.id}`]));
+    $('#caAlerts').innerHTML=alertsHTML(al);
+    $('#caTable').innerHTML=`<thead><tr><th>Lote</th><th>Fecha</th><th>Ref.</th><th>Molino</th><th style="text-align:right">Finura µm</th><th style="text-align:right">Residuo %</th><th>Estado</th></tr></thead><tbody>${rows.slice().reverse().map(l=>`<tr data-id="${l.id}" class="${l.id===st.ca.lote?'sel':''}"><td>${l.id}</td><td>${fmtDate(l.fecha)}</td><td>${l.ref}</td><td>${l.molino}</td><td class="n">${nf(l.finura,1)}</td><td class="n">${nf(l.residuo,2)}</td><td>${badge(l.estado)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty-state">Sin lotes para este filtro</td></tr>'}</tbody>`;
+    const per=inPer();
+    $('#caBars').innerHTML=barsHTML(['A','B','C'].map(r=>[`Ref. ${r}`,per.filter(l=>l.ref===r&&(l.estado==='Rechazado'||l.estado==='Remuestreo')).length,r==='B'?'var(--red)':r==='C'?'var(--amber)':'var(--blue)']).sort((a,b)=>b[1]-a[1]),{max:Math.max(3,...['A','B','C'].map(r=>per.filter(l=>l.ref===r).length)),suffix:' lotes'});
+    const t=sel||f[f.length-1];
+    $('#caTrTitle').textContent=sel?'Trazabilidad · lote seleccionado':'Trazabilidad · último lote';
+    $('#caTr').innerHTML=t?`<dl class="kv"><dt>Lote</dt><dd>${t.id} · Ref. ${t.ref}</dd><dt>Fecha</dt><dd>${fmtDate(t.fecha)} · Turno ${t.turno}</dd><dt>Molino</dt><dd>Molino ${t.molino}</dd><dt>Operador</dt><dd>${esc(t.op)}</dd><dt>Finura</dt><dd>${nf(t.finura,1)} µm</dd><dt>Estado</dt><dd>${badge(t.estado)}</dd></dl>`:'<p class="empty-state">Sin lotes.</p>';
+    $('#caNote').textContent=`${f.length} lotes en el periodo${st.ca.ref?' · Ref. '+st.ca.ref:''}`;
+  }
+  upd();
+};
+
+/* ---- Mantenimiento ---- */
+views.Mantenimiento=v=>{
+  const vib=[2.1,2.2,2.1,2.4,2.6,2.8,3.1,3.3,3.6,3.9],pred=predict(vib);
+  v.innerHTML=`<div class="kpis">${kpiHTML([['Equipos en riesgo','2 de 12','equipos monitoreados con predicción de falla','var(--red)'],['Tarjetas abiertas','5','2 críticas · 3 programadas'],['MTBF / MTTR','146 h / 1,8 h','últimos 30 días']])}</div>
+  <div class="row"><section class="panel"><h3>Vibración rodamiento Molino 7 (mm/s) · tendencia y predicción</h3><div class="fig" id="maChart"><svg></svg></div><div class="legend"><span><i></i>Real</span><span><i class="dash"></i>Predicción</span><span><i class="band"></i>Zona segura (&lt; 4,5 mm/s)</span></div></section>
+  <section class="panel"><h3>Alertas</h3><div style="display:grid;gap:10px">${alertsHTML([['c','Molino 7 · rodamiento: falla probable en 3–5 días (82 %)'],['w','Molino 3 · temperatura de motor en aumento'],['i','Bomba 2 · lubricación programada para mañana']])}</div></section></div>
+  <div class="row"><section class="panel"><h3>Riesgo de falla por equipo (próximos 7 días)</h3>${barsHTML([['Molino 7',82,'var(--red)'],['Molino 3',47,'var(--amber)'],['Bomba 2',18,'var(--blue)']],{max:100,marker:60,suffix:' %'})}<p class="small">Línea vertical: umbral de intervención (60 %).</p></section>
+  <section class="panel"><h3>Próximos mantenimientos</h3><ul class="list"><li>Jue 27 nov · Bomba 2 · lubricación</li><li>Sáb 29 nov · Molino 7 · cambio de rodamiento</li><li>Lun 1 dic · Molino 3 · inspección</li></ul><button class="btn sec" id="maBtn">Crear tarjeta de mantenimiento</button></section></div>`;
+  chart($('#maChart'),{data:vib,pred,labels:['−9 d','−8 d','−7 d','−6 d','−5 d','−4 d','−3 d','−2 d','−1 d','Hoy','+1 d','+2 d','+3 d'],lo:0,hi:4.5,min:0,max:6,dec:1});
+  $('#maBtn').addEventListener('click',()=>toast('Tarjeta de mantenimiento creada'));
+};
+
+/* ---- Jefatura ---- */
+views.Jefatura=v=>{
+  v.innerHTML=`<div class="filters"><span class="fl">Filtrar por</span><div class="multi" id="jeMulti"><button type="button" aria-haspopup="listbox" aria-expanded="false"><span id="jeLabel"></span>${CHEV}</button><div class="menu hidden">${[3,5,7].map(m=>`<label><input type="checkbox" value="${m}"> Molino ${m}</label>`).join('')}</div></div><div class="chips" id="jeChips"></div>${selectBox('jePer',[['1','Periodo: Esta semana'],['4','Periodo: Este mes'],['8','Periodo: Últimos 2 meses']])}<button class="link" id="jeClear">Limpiar filtros</button></div>
+  <div class="kpis" id="jeKpi"></div>
+  <div class="row"><section class="panel"><h3>OEE semanal (molinos seleccionados) vs. meta 85 %</h3><div class="fig" id="jeChart"><svg></svg></div><div class="legend"><span><i class="dot" style="background:var(--blue)"></i>OEE semanal</span><span><i class="dot" style="background:var(--red)"></i>Por debajo de la meta</span><span><i class="band"></i>Zona de meta</span></div></section>
+  <section class="panel"><h3>Alertas</h3><div id="jeAlerts" style="display:grid;gap:10px"></div></section></div>
+  <div class="row"><section class="panel"><h3>Rendimiento por molino vs. estándar</h3><div id="jeBars"></div><p class="small">Producción del periodo frente a la meta (${META_T} t por semana y molino). Línea vertical: 100 %.</p></section>
+  <section class="panel"><h3>Pérdidas por causa</h3><div id="jeLoss"></div></section></div>`;
+  const multi=$('#jeMulti'),btn=multi.querySelector('button'),menu=multi.querySelector('.menu');
+  btn.addEventListener('click',()=>{const o=menu.classList.toggle('hidden');btn.setAttribute('aria-expanded',String(!o));});
+  document.addEventListener('click',e=>{if(!multi.contains(e.target)){menu.classList.add('hidden');btn.setAttribute('aria-expanded','false');}});
+  menu.addEventListener('change',()=>{st.je.mills=[...menu.querySelectorAll('input:checked')].map(i=>+i.value);upd();});
+  $('#jeChips').addEventListener('click',e=>{const c=e.target.closest('[data-m]');if(c){st.je.mills=st.je.mills.filter(m=>m!==+c.dataset.m);upd();}});
+  $('#jePer').value=st.je.per;$('#jePer').addEventListener('change',e=>{st.je.per=e.target.value;upd();});
+  $('#jeClear').addEventListener('click',()=>{st.je={mills:[3,5,7],per:'4'};$('#jePer').value='4';upd();});
+  function upd(){
+    const ms=st.je.mills,n=+st.je.per,from=8-n;
+    menu.querySelectorAll('input').forEach(i=>i.checked=ms.includes(+i.value));
+    $('#jeLabel').textContent=ms.length===3?'Molinos: todos':ms.length?`Molinos: ${ms.length} seleccionado${ms.length>1?'s':''}`:'Molinos: ninguno';
+    $('#jeChips').innerHTML=ms.map(m=>`<button class="chip" data-m="${m}" aria-label="Quitar Molino ${m}">Molino ${m} <span aria-hidden="true">✕</span></button>`).join('');
+    if(!ms.length){['#jeKpi','#jeAlerts','#jeBars','#jeLoss'].forEach(s=>$(s).innerHTML='<p class="empty-state">Selecciona al menos un molino para ver los datos.</p>');chart($('#jeChart'),{data:[],labels:[],lo:85,hi:100,min:70,max:100});return;}
+    const oee=avg(ms.flatMap(m=>MILLS[m].oee.slice(from))),prod=sum(ms.flatMap(m=>MILLS[m].prod.slice(from))),meta=META_T*ms.length*n;
+    const loss=[0,1,2].map(c=>sum(ms.flatMap(m=>MILLS[m].loss.slice(from).map(w=>w[c])))),hrs=sum(loss);
+    const prevOee=n<8?avg(ms.flatMap(m=>MILLS[m].oee.slice(Math.max(0,from-n),from))):null;
+    $('#jeKpi').innerHTML=kpiHTML([
+      ['OEE planta',nf(oee,0)+' %',`meta 85 %${prevOee!=null?` · ${oee-prevOee>=0?'+':'−'}${nf(Math.abs(oee-prevOee),1)} pts vs. periodo anterior`:''}`,oee<85?'var(--amber)':'var(--green)'],
+      ['Producción vs. meta',nf(prod/meta*100,0)+' %',`${nf(prod*(n===1?1:1),0)} t de ${nf(meta,0)} t`],
+      ['Horas perdidas',nf(hrs,1).replace(',0','')+' h',`por paradas · ≈ $ ${nf(hrs*1.2,0)} M`]]);
+    const wk=Math.max(4,n),wf=8-wk,series=WEEKS.slice(wf).map((_,i)=>+avg(ms.map(m=>MILLS[m].oee[wf+i])).toFixed(1));
+    chart($('#jeChart'),{data:series,labels:WEEKS.slice(wf),lo:85,hi:100,min:70,max:100,dots:true,dec:0});
+    const al=[];if(ms.includes(7))al.push(['c','Molino 7: riesgo de parada en 3–5 días (impacto ~8 h)']);
+    ms.forEach(m=>{const o=avg(MILLS[m].oee.slice(from));if(o<80)al.push(['w',`Molino ${m}: OEE de ${nf(o,0)} % en el periodo, por debajo de 80 %`]);});
+    if(prod/meta<.9)al.push(['w',`Producción al ${nf(prod/meta*100,0)} % de la meta en los molinos seleccionados`]);
+    $('#jeAlerts').innerHTML=alertsHTML(al);
+    $('#jeBars').innerHTML=barsHTML(ms.map(m=>{const r=sum(MILLS[m].prod.slice(from))/(META_T*n)*100;return[`Molino ${m}`,Math.round(r),r<90?'var(--amber)':'var(--blue)'];}),{max:110,marker:100,suffix:' %'});
+    $('#jeLoss').innerHTML=barsHTML([['Mecánicas',loss[0],'var(--red)'],['Cambio de ref.',loss[1],'var(--amber)'],['Calidad',loss[2],'var(--blue)']],{max:Math.max(...loss)*1.15||1,suffix:' h',dec:1});
+  }
+  upd();
+};
+
+/* ================= Navegación y sesión ================= */
+let current=null,user=null;
+function show(role){
+  current=role;
+  $('#viewSub').textContent=`Vista ${role} · Pregunta clave: ${QUESTIONS[role]}`;
+  $('#tabs').innerHTML=ROLES.map(r=>`<button class="tab" role="tab" aria-selected="${r===role}" data-r="${r}">${r}</button>`).join('')+`<span class="user">Sesión: <b>${esc(user)}</b><button class="link" id="logout">Cerrar sesión</button></span>`;
+  views[role]($('#view'));
+  try{history.replaceState(null,'','#'+role.toLowerCase());}catch(e){}
+}
+$('#tabs').addEventListener('click',e=>{const t=e.target.closest('[data-r]');if(t)show(t.dataset.r);if(e.target.id==='logout')logout();});
+function logout(){user=null;$('#app').classList.add('hidden');$('#login').classList.remove('hidden');$('#lgPass').value='';try{history.replaceState(null,'','#');}catch(e){}}
+
+const sel=$('#lgUser');
+ROLES.forEach(r=>sel.insertAdjacentHTML('beforeend',`<option value="${r}">${r}</option>`));
+$('#demoCreds').innerHTML=ROLES.map(r=>`<tr><td>${r}</td><td>${PASS(r)}</td></tr>`).join('');
+try{const saved=localStorage.getItem('pf-user');if(saved&&ROLES.includes(saved)){sel.value=saved;$('#lgRemember').checked=true;}}catch(e){}
+$('#lgEye').addEventListener('click',()=>{const p=$('#lgPass'),h=p.type==='password';p.type=h?'text':'password';$('#lgEye').setAttribute('aria-label',h?'Ocultar contraseña':'Mostrar contraseña');});
+$('#lgForgot').addEventListener('click',()=>{const e=$('#lgErr');e.textContent='Comunícate con Soporte TI (ext. 1234) para restablecer tu contraseña.';e.style.background='var(--info)';e.style.color='var(--blue)';e.classList.remove('hidden');});
+$('#loginForm').addEventListener('submit',e=>{
+  e.preventDefault();const r=sel.value,p=$('#lgPass').value.trim(),er=$('#lgErr');er.style.background='';er.style.color='';
+  if(!r){er.textContent='Selecciona un tipo de usuario.';er.classList.remove('hidden');return;}
+  if(p!==PASS(r)){er.textContent='Contraseña incorrecta para el usuario '+r+'.';er.classList.remove('hidden');$('#lgPass').select();return;}
+  er.classList.add('hidden');
+  try{if($('#lgRemember').checked)localStorage.setItem('pf-user',r);else localStorage.removeItem('pf-user');}catch(err){}
+  user=r;$('#login').classList.add('hidden');$('#app').classList.remove('hidden');show(r);
+});
+}
+</script>
+</body>
+</html>
